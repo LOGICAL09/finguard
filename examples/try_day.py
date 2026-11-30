@@ -7,7 +7,7 @@ for event in events :
     print(
         event.timestamp,
         event.event_type.value,
-        event.actor.userid,
+        event.actor.user_id,
         event.source.ip,
         event.target.resource_id,
     )

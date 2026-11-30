@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "finguard"
+version = "0.1.0"
+description = "Fintech threat detection and incident response (educational project, synthetic data only)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "bandit>=1.7",
+    "pip-audit>=2.7",
+    "pre-commit>=3.7",
+]
+
+[tool.setuptools.packages.find]
+include = [
+    "attack_simulator*",
+    "correlation_engine*",
+    "detection_engine*",
+    "event_pipeline*",
+    "incident_response*",
+    "risk_engine*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+# E/F = errors, I = import order, B = likely bugs, UP = modern Python.
+# DTZ (timezone-aware datetimes) gets switched on in week 2 with schema v2.
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", "venv"]
