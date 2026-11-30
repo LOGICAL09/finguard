@@ -190,3 +190,17 @@ def path_traversal_attack(start_time, attacker_ip="198.51.100.9"):
         events.append(web_request(current_time, attacker_ip, "/download", query))
         current_time += timedelta(seconds=20)
     return events
+
+def scanner_attack(start_time, attacker_ip="198.51.100.10"):
+    """An outsider's tool tries many common page names. Most are not found (404)."""
+    paths = [
+        "/admin", "/login.php", "/wp-admin", "/.env", "/backup.zip", "/config.php",
+        "/phpmyadmin", "/.git/config", "/api/v1/users", "/test", "/old", "/db.sql",
+    ]
+    events = []
+    current_time = start_time
+    for path in paths:
+        events.append(web_request(current_time, attacker_ip, path, "", status=404))
+        current_time += timedelta(seconds=2)
+    return events
+

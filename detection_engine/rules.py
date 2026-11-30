@@ -149,3 +149,39 @@ def detect_brute_force(events, window_minutes=5, threshold=5):
                 break   # one alert per user is enough
 
     return alerts
+
+def detect_scanner(events, window_minutes=2, threshold=8):
+    """Find visitors who get 'page not found' for many different pages, fast."""
+    window = timedelta(minutes=window_minutes)
+    alerts = []
+
+    # Collect the 404 requests of each visitor
+    not_found_by_visitor = {}
+    for event in events:
+        if event.event_type == EventType.WEB_REQUEST and event.metadata.get("status") == 404:
+            visitor = event.actor.user_id
+            if visitor not in not_found_by_visitor:
+                not_found_by_visitor[visitor] = []
+            not_found_by_visitor[visitor].append(event)
+
+    # Look for `threshold` different pages inside one time window
+    for visitor, not_found_events in not_found_by_visitor.items():
+        not_found_events.sort(key=lambda ev: ev.timestamp)
+
+        for i in range(len(not_found_events) - threshold + 1):
+            group = not_found_events[i : i + threshold]
+            gap = group[-1].timestamp - group[0].timestamp
+
+            different_pages = set()
+            for ev in group:
+                different_pages.add(ev.target.resource_id)
+
+            if gap <= window and len(different_pages) >= threshold:
+                alerts.append(Alert(
+                    "SCANNER_ACTIVITY",
+                    group[-1],
+                    f"{threshold} or more different pages not found within {window_minutes} minutes",
+                ))
+                break   # one alert per visitor is enough
+
+    return alerts

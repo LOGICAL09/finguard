@@ -12,6 +12,7 @@ EVIDENCE_PHRASES = {
     "SQL_INJECTION_ATTEMPT": "sent requests that look like SQL injection",
     "XSS_ATTEMPT": "sent requests that look like cross-site scripting (XSS)",
     "PATH_TRAVERSAL_ATTEMPT": "tried to read files outside the website folder (path traversal)",
+    "SCANNER_ACTIVITY": "scanned the website for hidden pages",
 }
 
 
