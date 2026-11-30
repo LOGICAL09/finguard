@@ -37,8 +37,10 @@ def explain_incident(incident, score, breakdown):
 
     # 4) A closing sentence that fits how much evidence there is
     if len(phrases) > 1:
-        closing = ("Each event alone could be harmless, but together they form a "
-                   "suspicious pattern. An analyst should review this incident.")
+        closing = (
+            "Each event alone could be harmless, but together they form a "
+            "suspicious pattern. An analyst should review this incident."
+        )
     else:
         closing = "This single signal may be harmless, but an analyst should check it."
 

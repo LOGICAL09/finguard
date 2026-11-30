@@ -16,12 +16,13 @@ def incident_for(attack_events):
         alerts.extend(run_rules(event, profiles))
     return correlate(alerts)[0]
 
+
 def test_full_attack_runs_the_playbook():
     incident = incident_for(account_takeover(DAY.replace(hour=14, minute=5)))
     score, _ = calculate_risk(incident)
-    
+
     audit_log = run_playbook(incident, score)
-    
+
     assert classify_incident(incident) == "ACCOUNT_TAKEOVER"
     assert len(audit_log) == 5
     for entry in audit_log:
@@ -29,9 +30,8 @@ def test_full_attack_runs_the_playbook():
 
 
 def test_weak_incident_does_not_trigger_playbook():
-    #only the login event : score 25, is low
-    incident = incident_for(account_takeover(DAY.replace(hour = 14, minute = 5))[:1])
-    score, _= calculate_risk(incident)
-    
-    assert run_playbook(incident, score)  == []       
-    
+    # only the login event : score 25, is low
+    incident = incident_for(account_takeover(DAY.replace(hour=14, minute=5))[:1])
+    score, _ = calculate_risk(incident)
+
+    assert run_playbook(incident, score) == []

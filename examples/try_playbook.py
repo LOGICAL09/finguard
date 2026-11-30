@@ -17,4 +17,11 @@ for incident in correlate(alerts):
     score, breakdown = calculate_risk(incident)
     print(incident.incident_id, classify_incident(incident), "score", score)
     for entry in run_playbook(incident, score):
-        print("  ", entry["action"], "-", entry["status"], "| approval needed:", entry["human_approval_required"])
+        print(
+            "  ",
+            entry["action"],
+            "-",
+            entry["status"],
+            "| approval needed:",
+            entry["human_approval_required"],
+        )
