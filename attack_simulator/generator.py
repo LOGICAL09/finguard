@@ -15,7 +15,7 @@ EMPLOYEES = {
 }
 
 # Defaults for outside visitors (they are not employees)
-EXTERNAL_DEFAULTS = {"role": "external", "device_id": "NONE", "ip": "0.0.0.0", "country": "XX"}
+EXTERNAL_DEFAULTS = {"role": "external", "device_id": "NONE", "ip": "unknown", "country": "XX"}
 
 # number machine which gives number countings
 _counter = 0
@@ -67,18 +67,18 @@ def normal_day(day, seed=None):
     if seed is not None:
         random.seed(seed)
     events = []
-    for (
-        user_id
-    ) in EMPLOYEES:  # one login time in morning for each employee between 9:00 and 9:40 randomly
+    # random is fine here: synthetic test data, not security (hence "nosec B311")
+    # one login time in the morning for each employee, between 9:00 and 9:40
+    for user_id in EMPLOYEES:
         login_time = day.replace(hour=9, minute=0, second=0) + timedelta(
-            minutes=random.randint(0, 40)
+            minutes=random.randint(0, 40)  # nosec B311
         )
         events.append(make_event(EventType.LOGIN, user_id, login_time))
 
         # few normal work actions during day
-        number_of_actions = random.randint(3, 8)
+        number_of_actions = random.randint(3, 8)  # nosec B311
         for _ in range(number_of_actions):
-            action_time = login_time + timedelta(minutes=random.randint(10, 480))
+            action_time = login_time + timedelta(minutes=random.randint(10, 480))  # nosec B311
             events.append(
                 make_event(
                     EventType.RESOURCE_ACCESS,
