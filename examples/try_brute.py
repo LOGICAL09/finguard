@@ -1,9 +1,10 @@
 from datetime import datetime
+
 from attack_simulator.generator import brute_force_attack
-from detection_engine.rules import detect_brute_force
 from correlation_engine.correlate import correlate
-from risk_engine.score import calculate_risk, severity_label
+from detection_engine.rules import detect_brute_force
 from risk_engine.explain import explain_incident
+from risk_engine.score import calculate_risk, severity_label
 
 events = brute_force_attack(datetime(2026, 10, 14, 11, 0))
 alerts = detect_brute_force(events)

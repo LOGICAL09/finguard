@@ -4,3 +4,9 @@ __pycache__/
 *.pyc
 *.pdf
 Claude outputs/
+
+*.egg-info/
+.ruff_cache/
+.env
+*.db
+logs/

@@ -34,10 +34,12 @@ def correlate(alerts, window_minutes=10):
 
         if not placed:
             number = len(incidents) + 1
-            incidents.append(Incident(
-                incident_id=f"INC-{number:04d}",
-                user_id=user_id,
-                alerts=[alert],
-            ))
+            incidents.append(
+                Incident(
+                    incident_id=f"INC-{number:04d}",
+                    user_id=user_id,
+                    alerts=[alert],
+                )
+            )
 
     return incidents

@@ -8,7 +8,7 @@ RISK_POINTS = {
     "SENSITIVE_RESOURCE_ACCESS": 14,
     "BRUTE_FORCE": 40,
     "SQL_INJECTION_ATTEMPT": 35,
-     "XSS_ATTEMPT": 35,
+    "XSS_ATTEMPT": 35,
     "PATH_TRAVERSAL_ATTEMPT": 35,
     "SCANNER_ACTIVITY": 25,
 }
@@ -16,8 +16,8 @@ RISK_POINTS = {
 
 def calculate_risk(incident):
     """Add up the points for an incident. Return the score and the breakdown."""
-    breakdown = []   # one entry per piece of evidence: (name, points, reason)
-    seen = set()     # alert types we already counted
+    breakdown = []  # one entry per piece of evidence: (name, points, reason)
+    seen = set()  # alert types we already counted
     total = 0
 
     for alert in incident.alerts:
@@ -26,11 +26,11 @@ def calculate_risk(incident):
             continue
         seen.add(alert.alert_type)
 
-        points = RISK_POINTS.get(alert.alert_type, 0)   # unknown type adds 0
+        points = RISK_POINTS.get(alert.alert_type, 0)  # unknown type adds 0
         breakdown.append((alert.alert_type, points, alert.reason))
         total += points
 
-    score = min(total, 100)   # the score never goes above 100
+    score = min(total, 100)  # the score never goes above 100
     return score, breakdown
 
 

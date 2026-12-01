@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from attack_simulator.generator import path_traversal_attack
 from detection_engine.rules import run_rules
 

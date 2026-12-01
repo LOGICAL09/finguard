@@ -20,7 +20,7 @@ def explain_incident(incident, score, breakdown):
     """Write a short, plain-language explanation of why an incident was flagged."""
     # 1) Turn each piece of evidence into a phrase
     phrases = []
-    for alert_type, points, reason in breakdown:
+    for alert_type, _points, reason in breakdown:
         phrases.append(EVIDENCE_PHRASES.get(alert_type, reason))
 
     # 2) Join the phrases like: "a, b, c and d"
@@ -37,8 +37,10 @@ def explain_incident(incident, score, breakdown):
 
     # 4) A closing sentence that fits how much evidence there is
     if len(phrases) > 1:
-        closing = ("Each event alone could be harmless, but together they form a "
-                   "suspicious pattern. An analyst should review this incident.")
+        closing = (
+            "Each event alone could be harmless, but together they form a "
+            "suspicious pattern. An analyst should review this incident."
+        )
     else:
         closing = "This single signal may be harmless, but an analyst should check it."
 
