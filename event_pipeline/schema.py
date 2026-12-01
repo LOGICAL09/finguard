@@ -1,11 +1,12 @@
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
+
 from pydantic import BaseModel, Field
 
 
 # ---------- 1. Allowed actions (a fixed list) ----------
 # Only these 7 actions are allowed.
-class EventType(str, Enum):
+class EventType(StrEnum):
     LOGIN = "LOGIN"
     LOGIN_FAILED = "LOGIN_FAILED"
     MFA_CHANGED = "MFA_CHANGED"  # TWO STEP LOGGIN CHANGED

@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from attack_simulator.generator import normal_day
 
 events = normal_day(datetime(2026, 10, 14))

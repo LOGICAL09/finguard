@@ -1,7 +1,8 @@
-from datetime import timedelta
 from dataclasses import dataclass
-from event_pipeline.schema import Event, EventType
+from datetime import timedelta
 from urllib.parse import unquote_plus
+
+from event_pipeline.schema import Event, EventType
 
 # Text patterns that often appear in SQL injection attempts
 SQLI_PATTERNS = ["' or ", " or 1=1", "union select", "; drop ", "sleep("]
@@ -108,7 +109,8 @@ def run_rules(event, profiles):
                     Alert(
                         "SQL_INJECTION_ATTEMPT",
                         event,
-                        f"web request to {event.target.resource_id} contains an SQL injection pattern",
+                        f"web request to {event.target.resource_id} "
+                        "contains an SQL injection pattern",
                     )
                 )
                 break
@@ -130,7 +132,8 @@ def run_rules(event, profiles):
                     Alert(
                         "PATH_TRAVERSAL_ATTEMPT",
                         event,
-                        f"web request to {event.target.resource_id} contains a path traversal pattern",
+                        f"web request to {event.target.resource_id} "
+                        "contains a path traversal pattern",
                     )
                 )
                 break
@@ -153,7 +156,7 @@ def detect_brute_force(events, window_minutes=5, threshold=5):
             failed_by_user[user_id].append(event)
 
     # Look for `threshold` failures inside one time window
-    for user_id, failed_events in failed_by_user.items():
+    for failed_events in failed_by_user.values():
         failed_events.sort(key=lambda ev: ev.timestamp)
 
         for i in range(len(failed_events) - threshold + 1):
@@ -187,7 +190,7 @@ def detect_scanner(events, window_minutes=2, threshold=8):
             not_found_by_visitor[visitor].append(event)
 
     # Look for `threshold` different pages inside one time window
-    for visitor, not_found_events in not_found_by_visitor.items():
+    for not_found_events in not_found_by_visitor.values():
         not_found_events.sort(key=lambda ev: ev.timestamp)
 
         for i in range(len(not_found_events) - threshold + 1):
@@ -203,7 +206,8 @@ def detect_scanner(events, window_minutes=2, threshold=8):
                     Alert(
                         "SCANNER_ACTIVITY",
                         group[-1],
-                        f"{threshold} or more different pages not found within {window_minutes} minutes",
+                        f"{threshold} or more different pages "
+                        f"not found within {window_minutes} minutes",
                     )
                 )
                 break  # one alert per visitor is enough

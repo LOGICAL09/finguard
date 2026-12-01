@@ -20,7 +20,7 @@ def explain_incident(incident, score, breakdown):
     """Write a short, plain-language explanation of why an incident was flagged."""
     # 1) Turn each piece of evidence into a phrase
     phrases = []
-    for alert_type, points, reason in breakdown:
+    for alert_type, _points, reason in breakdown:
         phrases.append(EVIDENCE_PHRASES.get(alert_type, reason))
 
     # 2) Join the phrases like: "a, b, c and d"

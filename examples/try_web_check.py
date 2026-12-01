@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from attack_simulator.generator import normal_web_requests, sql_injection_attack
 
 day = datetime(2026, 10, 14)

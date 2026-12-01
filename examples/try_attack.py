@@ -1,5 +1,6 @@
 from datetime import datetime
-from attack_simulator.generator import normal_day, account_takeover
+
+from attack_simulator.generator import account_takeover, normal_day
 
 day = datetime(2026, 10, 14)
 events = normal_day(day) + account_takeover(day.replace(hour=14, minute=5))

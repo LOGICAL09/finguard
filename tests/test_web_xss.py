@@ -1,8 +1,8 @@
 from datetime import datetime
 
-from attack_simulator.generator import xss_attack, web_request
-from detection_engine.rules import run_rules
+from attack_simulator.generator import web_request, xss_attack
 from correlation_engine.correlate import correlate
+from detection_engine.rules import run_rules
 from risk_engine.score import calculate_risk, severity_label
 
 DAY = datetime(2026, 10, 14)

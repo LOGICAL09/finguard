@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from attack_simulator.generator import account_takeover, normal_day
 from detection_engine.rules import build_profiles, run_rules
 

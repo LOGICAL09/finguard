@@ -1,6 +1,7 @@
 import random
-from datetime import datetime, timedelta
-from event_pipeline.schema import Event, EventType, Actor, Source, Target
+from datetime import timedelta
+
+from event_pipeline.schema import Actor, Event, EventType, Source, Target
 
 EMPLOYEES = {
     "EMP-SUPPORT-01": {
