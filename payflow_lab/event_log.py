@@ -22,9 +22,11 @@ from payflow_lab.models import utcnow
 
 SENSITIVE_PARAMS = {"password", "token", "code", "mfa_code", "api_key", "secret", "iban"}
 
-# LAB ONLY: device and country come from request headers so that tests and attack
-# replays can simulate "new device" and "new country". In production these must come
-# from a trusted source (device fingerprinting, GeoIP at the edge), never from the client.
+# LAB ONLY: IP, device and country can come from request headers so that tests and
+# attack replays can simulate many attackers from one laptop. In production these must
+# come from a trusted source (the real connection, device fingerprinting, GeoIP at the
+# edge), never from headers the client controls.
+IP_HEADER = "x-lab-client-ip"
 DEVICE_HEADER = "x-device-id"
 COUNTRY_HEADER = "x-geo-country"
 
@@ -43,7 +45,7 @@ def anonymous_id(email: str) -> str:
 
 def source_of(request: Request) -> Source:
     return Source(
-        ip=request.client.host if request.client else "unknown",
+        ip=request.headers.get(IP_HEADER) or (request.client.host if request.client else "unknown"),
         device_id=request.headers.get(DEVICE_HEADER, "unknown"),
         country=request.headers.get(COUNTRY_HEADER, "XX"),
     )

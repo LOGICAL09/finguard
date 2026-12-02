@@ -54,6 +54,16 @@ V1 is in progress. See the build plan for the V1 → V3 roadmap.
 - [ ] Evasion-resistant web detection and payout fraud rules
 - [ ] Entity correlation, response actions, dashboard
 
+## Dashboard (preview)
+
+After generating some events, see the incidents FinGuard finds in a simple web UI:
+
+```bash
+python -m attack_simulator.replay takeover          # make some data
+python -m uvicorn finguard_dashboard.app:app --port 8050
+# open http://localhost:8050
+```
+
 ## Safety
 
 Synthetic data only. Never point FinGuard at systems you do not own.
