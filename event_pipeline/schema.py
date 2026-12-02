@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 
 # ---------- 1. Allowed actions (a fixed list) ----------
-# Only these 7 actions are allowed.
+# Only these actions are allowed.
 class EventType(StrEnum):
     LOGIN = "LOGIN"
     LOGIN_FAILED = "LOGIN_FAILED"
@@ -14,6 +14,9 @@ class EventType(StrEnum):
     ROLE_CHANGED = "ROLE_CHANGED"
     RESOURCE_ACCESS = "RESOURCE_ACCESS"  # DATABASE OPENED
     PAYMENT = "PAYMENT"
+    REFUND = "REFUND"
+    PAYOUT_ACCOUNT_CHANGED = "PAYOUT_ACCOUNT_CHANGED"  # payout bank account (IBAN) changed
+    PAYOUT_REQUESTED = "PAYOUT_REQUESTED"
     WEB_REQUEST = "WEB_REQUEST"
 
 
