@@ -1,0 +1,2 @@
+# Reviewed false positive: fake password in a test, not a real secret.
+69155ec2af8901d5f72739a50593345ce6bf05a2:tests/test_payflow_logging.py:generic-api-key:45
