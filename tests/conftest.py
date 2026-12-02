@@ -11,7 +11,7 @@ from payflow_lab.db import Base, get_db
 
 
 @pytest.fixture
-def client():
+def client(tmp_path):
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
@@ -27,7 +27,7 @@ def client():
         finally:
             db.close()
 
-    app = create_app()
+    app = create_app(event_log_path=tmp_path / "events.jsonl", run_init_db=False)
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
         yield test_client, TestSession

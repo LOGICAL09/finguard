@@ -1,26 +1,34 @@
-"""Register, login, logout and "who am I" for PayFlow merchants."""
+"""Register, login (with optional MFA), logout and "who am I" for PayFlow merchants."""
 
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+import pyotp
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from event_pipeline.schema import EventType
 from payflow_lab.config import settings
 from payflow_lab.db import get_db
+from payflow_lab.event_log import EventLog, anonymous_id, get_event_log
 from payflow_lab.models import LoginSession, Merchant, User, utcnow
 from payflow_lab.security import as_utc, hash_password, hash_token, new_token, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 DbSession = Annotated[Session, Depends(get_db)]
+Events = Annotated[EventLog, Depends(get_event_log)]
 SessionCookie = Annotated[str | None, Cookie()]
 
 SESSION_COOKIE = "payflow_session"
 # One message for every login failure, so attackers cannot tell which part was wrong.
 INVALID_LOGIN = "invalid email or password"
+
+
+def actor_id(user: User) -> str:
+    return f"user-{user.id}"
 
 
 class RegisterRequest(BaseModel):
@@ -32,6 +40,7 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(max_length=128)
+    mfa_code: str | None = Field(default=None, max_length=10)
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
@@ -49,22 +58,37 @@ def register(body: RegisterRequest, db: DbSession):
     return {"merchant_id": merchant.id, "user_id": user.id}
 
 
-@router.post("/login")
-def login(body: LoginRequest, response: Response, db: DbSession):
-    user = db.scalar(select(User).where(User.email == body.email.lower()))
-    now = utcnow()
+def _record_failure(db: Session, user: User) -> None:
+    user.failed_logins += 1
+    if user.failed_logins >= settings.max_failed_logins:
+        user.locked_until = utcnow() + timedelta(minutes=settings.lockout_minutes)
+        user.failed_logins = 0
+    db.commit()
 
-    if user and user.locked_until and as_utc(user.locked_until) > now:
-        raise HTTPException(status.HTTP_423_LOCKED, "account temporarily locked")
+
+@router.post("/login")
+def login(body: LoginRequest, request: Request, response: Response, db: DbSession, events: Events):
+    email = body.email.lower()
+    user = db.scalar(select(User).where(User.email == email))
+    who = actor_id(user) if user else anonymous_id(email)
+
+    def fail(reason: str, code: int = status.HTTP_401_UNAUTHORIZED, detail: str = INVALID_LOGIN):
+        events.emit(request, EventType.LOGIN_FAILED, who, "auth/login", metadata={"reason": reason})
+        raise HTTPException(code, detail)
+
+    if user and user.locked_until and as_utc(user.locked_until) > utcnow():
+        fail("locked", status.HTTP_423_LOCKED, "account temporarily locked")
 
     if not verify_password(user.password_hash if user else None, body.password):
         if user:
-            user.failed_logins += 1
-            if user.failed_logins >= settings.max_failed_logins:
-                user.locked_until = now + timedelta(minutes=settings.lockout_minutes)
-                user.failed_logins = 0
-            db.commit()
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, INVALID_LOGIN)
+            _record_failure(db, user)
+        fail("bad_credentials")
+
+    if user.mfa_enabled:
+        code = body.mfa_code or ""
+        if not pyotp.TOTP(user.mfa_secret).verify(code, valid_window=1):
+            _record_failure(db, user)
+            fail("mfa_failed", detail="valid MFA code required")
 
     user.failed_logins = 0
     user.locked_until = None
@@ -73,10 +97,11 @@ def login(body: LoginRequest, response: Response, db: DbSession):
         LoginSession(
             token_hash=hash_token(token),
             user_id=user.id,
-            expires_at=now + timedelta(minutes=settings.session_minutes),
+            expires_at=utcnow() + timedelta(minutes=settings.session_minutes),
         )
     )
     db.commit()
+    events.emit(request, EventType.LOGIN, who, "auth/login", metadata={"mfa": user.mfa_enabled})
     response.set_cookie(
         SESSION_COOKIE,
         token,
@@ -88,7 +113,7 @@ def login(body: LoginRequest, response: Response, db: DbSession):
     return {"status": "logged in"}
 
 
-def current_user(db: DbSession, payflow_session: SessionCookie = None) -> User:
+def current_user(request: Request, db: DbSession, payflow_session: SessionCookie = None) -> User:
     """FastAPI dependency: the logged-in user, or 401."""
     if not payflow_session:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not logged in")
@@ -97,7 +122,12 @@ def current_user(db: DbSession, payflow_session: SessionCookie = None) -> User:
     )
     if not session or as_utc(session.expires_at) <= utcnow():
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "session expired")
-    return db.get(User, session.user_id)
+    user = db.get(User, session.user_id)
+    request.state.actor_id = actor_id(user)  # lets the request log name the user
+    return user
+
+
+CurrentUser = Annotated[User, Depends(current_user)]
 
 
 @router.post("/logout")
@@ -113,9 +143,11 @@ def logout(response: Response, db: DbSession, payflow_session: SessionCookie = N
     return {"status": "logged out"}
 
 
-CurrentUser = Annotated[User, Depends(current_user)]
-
-
 @router.get("/me")
 def me(user: CurrentUser):
-    return {"user_id": user.id, "merchant_id": user.merchant_id, "email": user.email}
+    return {
+        "user_id": user.id,
+        "merchant_id": user.merchant_id,
+        "email": user.email,
+        "mfa_enabled": user.mfa_enabled,
+    }
