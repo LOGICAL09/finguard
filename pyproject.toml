@@ -37,6 +37,7 @@ include = [
     "event_pipeline*",
     "incident_response*",
     "payflow_lab*",
+    "finguard_dashboard*",
     "risk_engine*",
 ]
 

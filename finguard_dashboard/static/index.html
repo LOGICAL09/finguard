@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FinGuard — Security incidents</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --ink: #1a2233;
+    --muted: #6b7486;
+    --line: #e7e9ef;
+    --accent: #4b5bd6;
+    --accent-soft: #eef0fc;
+    --low-bg: #e8f5ec; --low-ink: #1e7a46;
+    --med-bg: #fef6e4; --med-ink: #9a6a12;
+    --high-bg: #fdeede; --high-ink: #b5611a;
+    --crit-bg: #fcebe9; --crit-ink: #c23616;
+    --shadow: 0 1px 2px rgba(20,30,60,.05), 0 4px 16px rgba(20,30,60,.04);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  a { color: inherit; }
+
+  .layout { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar { background: var(--panel); border-right: 1px solid var(--line); padding: 22px 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; padding: 6px 10px 22px; }
+  .brand .dot { width: 26px; height: 26px; border-radius: 8px; background: var(--accent);
+    display: grid; place-items: center; color: #fff; font-size: 15px; }
+  .nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px;
+    color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+  .nav a.active { background: var(--accent-soft); color: var(--accent); }
+  .nav a:hover:not(.active) { background: #f2f3f7; }
+  .sidebar .foot { position: fixed; bottom: 18px; width: 200px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+  /* Main */
+  .main { padding: 26px 30px 40px; max-width: 1180px; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -.2px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 2px 0 22px; }
+  .refresh { border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    padding: 8px 14px; border-radius: 9px; font-size: 13px; cursor: pointer; font-weight: 500; }
+  .refresh:hover { background: #f2f3f7; }
+
+  /* Stat tiles */
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 26px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .tile .n { font-size: 26px; font-weight: 700; letter-spacing: -.5px; }
+  .tile .l { font-size: 12px; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: .4px; }
+  .tile.crit .n { color: var(--crit-ink); } .tile.high .n { color: var(--high-ink); }
+  .tile.med .n { color: var(--med-ink); } .tile.low .n { color: var(--low-ink); }
+
+  /* Two-pane */
+  .panes { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted);
+    margin: 0; padding: 15px 18px; border-bottom: 1px solid var(--line); }
+
+  /* Incident rows */
+  .row { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; align-items: center;
+    padding: 13px 18px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: #f8f9fb; }
+  .row.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .row .id { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row .who { font-weight: 600; font-size: 14px; }
+  .row .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .pill { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; letter-spacing: .3px; white-space: nowrap; }
+  .pill.CRITICAL { background: var(--crit-bg); color: var(--crit-ink); }
+  .pill.HIGH { background: var(--high-bg); color: var(--high-ink); }
+  .pill.MEDIUM { background: var(--med-bg); color: var(--med-ink); }
+  .pill.LOW { background: var(--low-bg); color: var(--low-ink); }
+
+  /* Detail */
+  .detail { padding: 18px; }
+  .detail .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 40px 10px; }
+  .detail .score { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .detail .score .big { font-size: 30px; font-weight: 700; letter-spacing: -1px; }
+  .explain { background: #f8f9fb; border: 1px solid var(--line); border-radius: 10px;
+    padding: 13px 15px; font-size: 13.5px; line-height: 1.55; color: #33405a; margin-bottom: 18px; }
+  .sec { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 0 0 9px; }
+  .bd { display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+  .bd:last-child { border-bottom: 0; }
+  .bd .pts { font-weight: 700; color: var(--accent); }
+  .tl { position: relative; margin: 6px 0 0; padding-left: 18px; }
+  .tl::before { content: ""; position: absolute; left: 4px; top: 4px; bottom: 4px; width: 2px; background: var(--line); }
+  .titem { position: relative; padding: 0 0 15px 0; }
+  .titem::before { content: ""; position: absolute; left: -17px; top: 4px; width: 9px; height: 9px;
+    border-radius: 50%; background: var(--accent); border: 2px solid var(--panel); }
+  .titem .t { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .titem .a { font-size: 13px; font-weight: 600; margin: 1px 0; }
+  .titem .d { font-size: 12px; color: var(--muted); }
+  code { background: #eef0f4; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; } .sidebar { display: none; }
+    .tiles { grid-template-columns: repeat(2, 1fr); } .panes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><span class="dot">◈</span> FinGuard</div>
+    <nav class="nav">
+      <a class="active" href="#">▦ Incidents</a>
+      <a href="#" onclick="return false" style="opacity:.55">◷ Timeline <small>(soon)</small></a>
+      <a href="#" onclick="return false" style="opacity:.55">⚙ Rules <small>(soon)</small></a>
+    </nav>
+    <div class="foot">PayFlow Europe · security console<br>Preview build · synthetic data only</div>
+  </aside>
+
+  <main class="main">
+    <div class="head">
+      <div>
+        <h1>Security incidents</h1>
+        <div class="sub" id="asof">Loading…</div>
+      </div>
+      <button class="refresh" onclick="load()">↻ Refresh</button>
+    </div>
+
+    <div class="tiles" id="tiles"></div>
+
+    <div class="panes">
+      <section class="card">
+        <h2>Open incidents</h2>
+        <div id="list"></div>
+      </section>
+      <section class="card">
+        <h2>Incident detail</h2>
+        <div class="detail" id="detail"><div class="empty">Select an incident to see its timeline and why it was flagged.</div></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+let INCIDENTS = [];
+let selected = null;
+
+async function load() {
+  const res = await fetch("/api/overview");
+  const data = await res.json();
+  INCIDENTS = data.incidents;
+  renderTiles(data.summary);
+  renderList();
+  document.getElementById("asof").textContent =
+    data.summary.events + " events analysed · " + data.summary.incidents + " incidents · updated " + new Date().toLocaleTimeString();
+  if (selected) { const s = INCIDENTS.find(i => i.id === selected); renderDetail(s || null); }
+}
+
+function renderTiles(s) {
+  const t = [
+    { n: s.incidents, l: "Incidents", c: "" },
+    { n: s.by_severity.CRITICAL, l: "Critical", c: "crit" },
+    { n: s.by_severity.HIGH, l: "High", c: "high" },
+    { n: s.by_severity.MEDIUM, l: "Medium", c: "med" },
+    { n: s.by_severity.LOW, l: "Low", c: "low" },
+  ];
+  document.getElementById("tiles").innerHTML = t.map(x =>
+    `<div class="tile ${x.c}"><div class="n">${x.n}</div><div class="l">${x.l}</div></div>`).join("");
+}
+
+function renderList() {
+  const el = document.getElementById("list");
+  if (!INCIDENTS.length) {
+    el.innerHTML = `<div class="empty" style="padding:40px;color:var(--muted);text-align:center;font-size:14px">
+      No incidents yet. Run an attack, e.g. <code>python -m attack_simulator.replay takeover</code>, then Refresh.</div>`;
+    return;
+  }
+  el.innerHTML = INCIDENTS.map(i => `
+    <div class="row ${i.id === selected ? "sel" : ""}" onclick="pick('${i.id}')">
+      <span class="id">${i.id}</span>
+      <div>
+        <div class="who">${i.account}</div>
+        <div class="meta">${i.signal_count} signal${i.signal_count > 1 ? "s" : ""} · ${new Date(i.last_seen).toLocaleString()}</div>
+      </div>
+      <span class="pill ${i.severity}">${i.severity} · ${i.score}</span>
+    </div>`).join("");
+}
+
+function pick(id) { selected = id; renderList(); renderDetail(INCIDENTS.find(i => i.id === id)); }
+
+function renderDetail(i) {
+  const el = document.getElementById("detail");
+  if (!i) { el.innerHTML = `<div class="empty">Select an incident to see its timeline and why it was flagged.</div>`; return; }
+  el.innerHTML = `
+    <div class="score">
+      <span class="big">${i.score}<span style="font-size:15px;color:var(--muted)">/100</span></span>
+      <span class="pill ${i.severity}">${i.severity}</span>
+      <span style="margin-left:auto;font-size:12px;color:var(--muted)">${i.id} · ${i.account}</span>
+    </div>
+    <div class="explain">${i.explanation}</div>
+    <p class="sec">Why this score</p>
+    ${i.breakdown.map(b => `<div class="bd"><span>${label(b.alert_type)}</span><span class="pts">+${b.points}</span></div>`).join("")}
+    <p class="sec" style="margin-top:20px">Timeline</p>
+    <div class="tl">${i.timeline.map(e => `
+      <div class="titem">
+        <div class="t">${new Date(e.time).toLocaleString()} · ${e.country} · ${e.device}</div>
+        <div class="a">${label(e.alert_type)}</div>
+        <div class="d">${e.reason}</div>
+      </div>`).join("")}
+    </div>`;
+}
+
+function label(t) { return t.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); }
+
+load();
+</script>
+</body>
+</html>
