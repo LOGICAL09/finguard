@@ -8,7 +8,8 @@
 import secrets
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -75,14 +76,19 @@ def revoke_key(key_id: int, user: CurrentUser, db: DbSession):
     return {"id": key.id, "revoked": True}
 
 
-def api_key_merchant(
-    request: Request, db: DbSession, authorization: Annotated[str | None, Header()] = None
-) -> int:
+# A security scheme (not a plain header) so the /docs page shows an "Authorize" button
+# and really sends the key. auto_error=False lets us return our own clear 401 message.
+bearer_scheme = HTTPBearer(
+    auto_error=False, description="Paste your API key (test_... or live_...)"
+)
+BearerCredentials = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)]
+
+
+def api_key_merchant(request: Request, db: DbSession, credentials: BearerCredentials) -> int:
     """FastAPI dependency: the merchant behind a valid 'Authorization: Bearer <key>' header."""
-    if not authorization or not authorization.startswith("Bearer "):
+    if credentials is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "API key required")
-    raw_key = authorization.removeprefix("Bearer ").strip()
-    key = db.scalar(select(ApiKey).where(ApiKey.key_hash == hash_token(raw_key)))
+    key = db.scalar(select(ApiKey).where(ApiKey.key_hash == hash_token(credentials.credentials)))
     if not key or key.revoked_at is not None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid API key")
     request.state.actor_id = f"apikey-{key.id}"
