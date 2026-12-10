@@ -54,6 +54,15 @@ V1 is in progress. See the build plan for the V1 → V3 roadmap.
 - [ ] Evasion-resistant web detection and payout fraud rules
 - [ ] Entity correlation, response actions, dashboard
 
+## Measuring the detection
+
+Run the evaluation to see recall, precision and false positives on a labelled dataset
+(normal traffic + known attacks). It writes `docs/metrics.md`:
+
+```bash
+python -m evaluation.evaluate
+```
+
 ## Dashboard (preview)
 
 After generating some events, see the incidents FinGuard finds in a simple web UI:
