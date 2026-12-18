@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from urllib.parse import unquote_plus
 
+from detection_engine.geo import min_travel_hours
 from event_pipeline.schema import Event, EventType
 
 # Text patterns that often appear in SQL injection attempts
@@ -168,6 +169,99 @@ def detect_brute_force(events, window_minutes=5, threshold=5):
                         "BRUTE_FORCE",
                         last,
                         f"{threshold} or more failed logins within {window_minutes} minutes",
+                    )
+                )
+                break  # one alert per user is enough
+
+    return alerts
+
+
+def detect_password_spray(events, window_minutes=10, distinct_users=5):
+    """Find ONE source IP that fails login against MANY different accounts.
+
+    This is the opposite shape of brute force. Brute force hammers ONE
+    account with many guesses, so detect_brute_force groups by user. A
+    password spray tries ONE common password against MANY accounts, so
+    each account sees only a failure or two -- the per-user detector never
+    reaches its threshold and misses it. Here we group by source IP instead
+    and count how many DIFFERENT accounts it attacked inside the window.
+    """
+    window = timedelta(minutes=window_minutes)
+    alerts = []
+
+    # Collect the failed logins of each source IP
+    failed_by_ip = {}
+    for event in events:
+        if event.event_type == EventType.LOGIN_FAILED:
+            ip = event.source.ip
+            failed_by_ip.setdefault(ip, []).append(event)
+
+    # Look for `distinct_users` different victims from one IP inside one window
+    for ip_events in failed_by_ip.values():
+        ip_events.sort(key=lambda ev: ev.timestamp)
+
+        for i in range(len(ip_events)):
+            window_end = ip_events[i].timestamp + window
+            victims = set()
+            last = ip_events[i]
+            for ev in ip_events[i:]:
+                if ev.timestamp > window_end:
+                    break
+                victims.add(ev.actor.user_id)
+                last = ev
+
+            if len(victims) >= distinct_users:
+                alerts.append(
+                    Alert(
+                        "PASSWORD_SPRAY",
+                        last,
+                        f"{len(victims)} different accounts failed login from one "
+                        f"source ({ip_events[i].source.ip}) within {window_minutes} minutes",
+                    )
+                )
+                break  # one alert per IP is enough
+
+    return alerts
+
+
+def detect_impossible_travel(events):
+    """Find a user whose two logins are too far apart to travel between in time.
+
+    We look at each user's logins in order. For every neighbouring pair from
+    DIFFERENT countries, we ask geo.min_travel_hours: what is the fastest a
+    person could get from one country to the other? If the real gap between the
+    two logins is SMALLER than that, the person would have had to teleport --
+    so the account is almost certainly being used from two places at once.
+
+    Unknown countries are skipped (we do not guess when we cannot measure).
+    """
+    alerts = []
+
+    # Collect the logins of each user
+    logins_by_user = {}
+    for event in events:
+        if event.event_type == EventType.LOGIN and event.actor:
+            logins_by_user.setdefault(event.actor.user_id, []).append(event)
+
+    for logins in logins_by_user.values():
+        logins.sort(key=lambda ev: ev.timestamp)
+
+        for earlier, later in zip(logins, logins[1:], strict=False):
+            needed_hours = min_travel_hours(earlier.source.country, later.source.country)
+            if needed_hours is None:
+                continue  # one of the countries is unknown; cannot judge
+
+            actual_gap = later.timestamp - earlier.timestamp
+            actual_hours = actual_gap.total_seconds() / 3600
+
+            if actual_hours < needed_hours:
+                alerts.append(
+                    Alert(
+                        "IMPOSSIBLE_TRAVEL",
+                        later,
+                        f"login from {earlier.source.country} then {later.source.country} "
+                        f"only {actual_hours:.1f}h apart; the trip needs at least "
+                        f"{needed_hours:.1f}h",
                     )
                 )
                 break  # one alert per user is enough

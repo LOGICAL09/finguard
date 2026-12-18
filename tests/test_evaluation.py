@@ -29,10 +29,18 @@ def test_account_takeover_is_detected_via_clean_profiles():
     assert m.scenarios["account_takeover"] is True
 
 
-def test_password_spray_is_currently_missed():
-    # Documents the known gap that week 5 fills: per-user brute force cannot see spraying.
+def test_password_spray_is_detected():
+    # Week 5 closed this gap: the per-IP spray detector catches what per-user
+    # brute force could not. Before week 5 this scenario was missed.
     m = evaluate(build_dataset())
-    assert m.scenarios["password_spray"] is False
+    assert m.scenarios["password_spray"] is True
+
+
+def test_all_scenarios_detected():
+    # After week 5, recall is 100%: every attack scenario fires at least one rule.
+    m = evaluate(build_dataset())
+    assert all(m.scenarios.values())
+    assert m.recall == 1.0
 
 
 def test_benign_travel_and_new_phone_cause_false_positives():

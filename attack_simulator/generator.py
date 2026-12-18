@@ -6,12 +6,12 @@ from event_pipeline.schema import Actor, Event, EventType, Source, Target
 EMPLOYEES = {
     "EMP-SUPPORT-01": {
         "role": "support",
-        "country": "US",
+        "country": "NL",
         "device_id": "DEV-11",
         "ip": "10.0.0.11",
     },
-    "EMP-DEV-01": {"role": "developer", "country": "US", "device_id": "DEV-12", "ip": "10.0.0.22"},
-    "EMP-ADMIN-01": {"role": "admin", "country": "US", "device_id": "DEV-13", "ip": "10.0.0.33"},
+    "EMP-DEV-01": {"role": "developer", "country": "NL", "device_id": "DEV-12", "ip": "10.0.0.22"},
+    "EMP-ADMIN-01": {"role": "admin", "country": "NL", "device_id": "DEV-13", "ip": "10.0.0.33"},
 }
 
 # Defaults for outside visitors (they are not employees)

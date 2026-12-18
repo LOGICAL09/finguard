@@ -8,7 +8,14 @@ Metrics (see docs/metrics.md for plain-language definitions):
 
 from dataclasses import dataclass, field
 
-from detection_engine.rules import build_profiles, detect_brute_force, detect_scanner, run_rules
+from detection_engine.rules import (
+    build_profiles,
+    detect_brute_force,
+    detect_impossible_travel,
+    detect_password_spray,
+    detect_scanner,
+    run_rules,
+)
 from evaluation.dataset import LabeledDataset, build_dataset
 
 
@@ -18,6 +25,8 @@ def run_all_rules(events, profiles):
     for event in events:
         alerts.extend(run_rules(event, profiles))
     alerts.extend(detect_brute_force(events))
+    alerts.extend(detect_password_spray(events))
+    alerts.extend(detect_impossible_travel(events))
     alerts.extend(detect_scanner(events))
     return alerts
 
