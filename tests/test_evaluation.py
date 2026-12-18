@@ -43,20 +43,30 @@ def test_all_scenarios_detected():
     assert m.recall == 1.0
 
 
-def test_benign_travel_and_new_phone_cause_false_positives():
-    # Documents the noise that week 6 (correlation) reduces: a single new-device or
-    # new-country signal should not become an incident on its own.
+def test_week6_incident_level_is_clean():
+    # After week 6: every raised incident is a real attack (precision 100%) and
+    # recall stays 100%. Correlation + risk scoring removed the lone-signal noise.
     m = evaluate(build_dataset())
-    assert m.false_positive_alerts >= 2
+    assert m.recall == 1.0
+    assert m.precision == 1.0
+    assert m.false_positive_incidents == 0
+
+
+def test_benign_travel_and_new_phone_are_not_incidents():
+    # Week 6 fixed this: a lone new-device or new-country signal scores below the
+    # incident threshold, so correlation + scoring no longer raises it.
+    m = evaluate(build_dataset())
+    assert m.false_positive_incidents == 0
 
 
 def test_metrics_math():
     m = Metrics(
         scenarios={"a": True, "b": False},
-        true_positive_alerts=8,
-        false_positive_alerts=2,
+        true_positive_incidents=8,
+        false_positive_incidents=2,
         normal_event_count=1000,
         attack_event_count=20,
+        raised_incidents=10,
     )
     assert m.recall == 0.5
     assert m.precision == 0.8

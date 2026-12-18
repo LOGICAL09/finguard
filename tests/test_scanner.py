@@ -51,12 +51,12 @@ def test_refreshing_one_broken_page_is_not_a_scanner():
     assert detect_scanner(events) == []
 
 
-def test_scanner_is_a_low_incident():
+def test_scanner_is_an_incident():
     alerts = detect_scanner(scanner_attack(DAY.replace(hour=17, minute=0)))
 
     incidents = correlate(alerts)
     score, _ = calculate_risk(incidents[0])
 
     assert len(incidents) == 1
-    assert score == 25
-    assert severity_label(score) == "LOW"
+    assert score == 40  # scanner is a strong single signal: it alerts on its own
+    assert severity_label(score) == "MEDIUM"

@@ -21,6 +21,6 @@ def test_explanation_mentions_the_key_facts():
 
     assert "INC-0001" in text
     assert "EMP-SUPPORT-01" in text
-    assert "94/100" in text
+    assert "100/100" in text
     assert "logged in from an unusual country" in text
     assert "production resource" in text
