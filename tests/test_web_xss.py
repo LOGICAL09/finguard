@@ -37,5 +37,5 @@ def test_xss_becomes_one_medium_incident():
     score, _ = calculate_risk(incidents[0])
 
     assert len(incidents) == 1
-    assert score == 35
+    assert score == 40
     assert severity_label(score) == "MEDIUM"

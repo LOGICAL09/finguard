@@ -1,17 +1,34 @@
-# How many points each piece of evidence adds to an incident's risk
+# How many points each piece of evidence adds to an incident's risk.
+#
+# The weight reflects two things: how dangerous the signal is, and how often
+# it ALSO happens for an innocent reason. Signals that are often legitimate
+# (a new phone, a work trip) get a small weight; signals that almost never
+# have an innocent explanation (SQL injection, impossible travel) get a large
+# one. A lone weak signal stays below the incident threshold; a strong signal,
+# or several weak ones together, crosses it.
 RISK_POINTS = {
-    "NEW_DEVICE_LOGIN": 10,
-    "UNUSUAL_LOCATION": 15,
-    "MFA_CHANGED": 20,
-    "NEW_API_KEY": 15,
-    "PRIVILEGE_ESCALATION": 20,
-    "SENSITIVE_RESOURCE_ACCESS": 14,
-    "BRUTE_FORCE": 40,
-    "SQL_INJECTION_ATTEMPT": 35,
-    "XSS_ATTEMPT": 35,
-    "PATH_TRAVERSAL_ATTEMPT": 35,
-    "SCANNER_ACTIVITY": 25,
+    # weak on their own (common for innocent reasons)
+    "NEW_DEVICE_LOGIN": 20,
+    "UNUSUAL_LOCATION": 20,
+    "NEW_API_KEY": 20,
+    "MFA_CHANGED": 25,
+    "SENSITIVE_RESOURCE_ACCESS": 25,
+    # strong on their own (rarely innocent)
+    "SCANNER_ACTIVITY": 40,
+    "XSS_ATTEMPT": 40,
+    "PATH_TRAVERSAL_ATTEMPT": 40,
+    "PRIVILEGE_ESCALATION": 40,
+    "BRUTE_FORCE": 45,
+    "PASSWORD_SPRAY": 45,  # nosec B105 - risk weight, not a password (key just contains "PASSWORD")
+    "SQL_INJECTION_ATTEMPT": 50,
+    "IMPOSSIBLE_TRAVEL": 50,
 }
+
+# An incident counts as real only when its score reaches this line. It sits
+# ABOVE a single weak signal (20-25) and AT/BELOW any single strong signal
+# (40+), so one new device or one new country alone is NOT an incident, but a
+# real attack always is.
+INCIDENT_THRESHOLD = 40
 
 
 def calculate_risk(incident):
@@ -32,6 +49,11 @@ def calculate_risk(incident):
 
     score = min(total, 100)  # the score never goes above 100
     return score, breakdown
+
+
+def is_incident(score):
+    """True if the score is high enough to raise a real incident for an analyst."""
+    return score >= INCIDENT_THRESHOLD
 
 
 def severity_label(score):

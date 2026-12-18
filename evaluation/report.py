@@ -29,12 +29,11 @@ def render(m: Metrics) -> str:
         f"({sum(m.scenarios.values())} of {len(m.scenarios)} scenarios)"
     )
     lines.append(
-        f"- **Precision (alerts that were real):** {_pct(m.precision)} "
-        f"({m.true_positive_alerts} true of "
-        f"{m.true_positive_alerts + m.false_positive_alerts} alerts)"
+        f"- **Precision (incidents that were real):** {_pct(m.precision)} "
+        f"({m.true_positive_incidents} true of {m.raised_incidents} raised incidents)"
     )
     lines.append(
-        f"- **False positives:** {m.false_positive_alerts} "
+        f"- **False positives:** {m.false_positive_incidents} "
         f"({m.fp_per_10k:.0f} per 10,000 normal events)"
     )
     lines.append("")
@@ -46,24 +45,29 @@ def render(m: Metrics) -> str:
         lines.append(f"| {name} | {'yes' if caught else 'NO (missed)'} |")
     if m.false_positive_samples:
         lines.append("")
-        lines.append("## Example false positives (normal activity that alerted)")
+        lines.append("## Example false positives (normal activity raised as an incident)")
         lines.append("")
         for s in m.false_positive_samples:
             lines.append(f"- {s}")
+    else:
+        lines.append("")
+        lines.append("## False positives")
+        lines.append("")
+        lines.append("- None: no purely-normal activity was raised as an incident.")
     lines.append("")
     lines.append("## What these numbers mean")
     lines.append("")
     lines.append(
-        "- **Recall**: share of attack scenarios where at least one rule fired. "
+        "- **Recall**: share of attack scenarios covered by at least one raised incident. "
         "Low recall means attacks slip through."
     )
     lines.append(
-        "- **Precision**: share of alerts that were on real attacks. "
+        "- **Precision**: share of raised incidents that were real attacks. "
         "Low precision means analysts waste time on false alarms."
     )
     lines.append(
-        "- **False positives per 10,000 events**: how noisy the rules are on normal "
-        "traffic. This is why correlation and tuning matter in later versions."
+        "- **False positives**: incidents raised on purely normal traffic. Correlation "
+        "and risk scoring suppress lone weak signals so these stay near zero."
     )
     return "\n".join(lines)
 
