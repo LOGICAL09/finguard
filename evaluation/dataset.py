@@ -46,8 +46,13 @@ class LabeledDataset:
 
 
 def travelling_employee(ts: datetime) -> list[Event]:
-    """A real employee logs in from a new country while on a work trip."""
-    return [make_event(EventType.LOGIN, "EMP-DEV-01", ts, country="AE", ip="203.0.113.50")]
+    """A real employee logs in from a nearby country, hours after their home login.
+
+    New country (so the location rule still fires), but the gap from their
+    morning NL login is large enough that the trip is physically plausible --
+    impossible-travel must NOT fire on this.
+    """
+    return [make_event(EventType.LOGIN, "EMP-DEV-01", ts, country="DE", ip="203.0.113.50")]
 
 
 def employee_new_phone(ts: datetime) -> list[Event]:
@@ -118,6 +123,26 @@ def password_spray(ts: datetime, accounts: int = 15) -> list[Event]:
     return out
 
 
+def impossible_travel_attack(ts: datetime, user_id: str = "EMP-ADMIN-01") -> list[Event]:
+    """One account seen in two far-apart countries minutes apart (shared/stolen login).
+
+    The first login looks completely normal (home country, usual device). Only
+    the travel-time check links it to the second, far-country login: no human
+    could be in NL and then BR twenty minutes later.
+    """
+    return [
+        make_event(EventType.LOGIN, user_id, ts, country="NL"),
+        make_event(
+            EventType.LOGIN,
+            user_id,
+            ts + timedelta(minutes=20),
+            country="BR",
+            ip="203.0.113.90",
+            device_id="DEV-IMP",
+        ),
+    ]
+
+
 def _tag(dataset: LabeledDataset, events: list[Event], scenario: str) -> None:
     dataset.scenarios.add(scenario)
     for e in events:
@@ -138,7 +163,7 @@ def build_dataset(seed: int = 7) -> LabeledDataset:
 
     # --- normal traffic on the test day (should produce NO incidents) ---
     ds.events.extend(normal_day(test_day, seed=seed + 99))
-    ds.events.extend(travelling_employee(test_day.replace(hour=11)))
+    ds.events.extend(travelling_employee(test_day.replace(hour=14)))
     ds.events.extend(employee_new_phone(test_day.replace(hour=12)))
     ds.events.extend(genuine_bank_change(test_day.replace(hour=13)))
     ds.events.extend(festive_payout(test_day.replace(hour=13, minute=5)))
@@ -152,6 +177,7 @@ def build_dataset(seed: int = 7) -> LabeledDataset:
     _tag(ds, path_traversal_attack(test_day.replace(hour=16, minute=20)), "path_traversal")
     _tag(ds, scanner_attack(test_day.replace(hour=16, minute=30)), "scanner")
     _tag(ds, password_spray(test_day.replace(hour=17)), "password_spray")
+    _tag(ds, impossible_travel_attack(test_day.replace(hour=10)), "impossible_travel")
 
     ds.events.sort(key=lambda e: e.timestamp)
     return ds
