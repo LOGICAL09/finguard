@@ -143,3 +143,44 @@ def list_payouts(user: CurrentUser, db: DbSession):
         {"id": p.id, "amount_minor": p.amount_minor, "status": p.status, "created_at": p.created_at}
         for p in rows
     ]
+
+
+# --- Week 7: security holds on the money path ---------------------------------
+# These change payout state directly in the database. They are meant for the
+# incident-response automation (which has privileged backend access), NOT for
+# the merchant API: a merchant can never hold or release their own payout.
+
+
+def hold_pending_payouts(db: Session, merchant_id: int) -> int:
+    """Put all of a merchant's not-yet-paid payouts on hold so money cannot leave.
+
+    Returns how many payouts were held. This is the action that actually stops a
+    fraudulent payout mid-chain once an analyst approves it.
+    """
+    rows = db.scalars(
+        select(Payout).where(Payout.merchant_id == merchant_id, Payout.status == "pending")
+    ).all()
+    for payout in rows:
+        payout.status = "held"
+    db.commit()
+    return len(rows)
+
+
+def release_payout(db: Session, payout_id: int) -> bool:
+    """Let a held payout proceed after review. held -> released."""
+    payout = db.get(Payout, payout_id)
+    if payout is None or payout.status != "held":
+        return False
+    payout.status = "released"
+    db.commit()
+    return True
+
+
+def reject_payout(db: Session, payout_id: int) -> bool:
+    """Cancel a pending or held payout for good. -> rejected."""
+    payout = db.get(Payout, payout_id)
+    if payout is None or payout.status not in ("pending", "held"):
+        return False
+    payout.status = "rejected"
+    db.commit()
+    return True
